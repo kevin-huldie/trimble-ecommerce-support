@@ -11,6 +11,7 @@ import { releaseStageToSlug, type ReleaseStageSlug } from '../utils/sandboxRelea
 import type { ProductHorizon } from './HorizonContext';
 
 export type FeatureScopeId =
+  | 'DXPBK-2123'
   | 'DXPBK-1900'
   | 'DXPBK-2100'
   | 'DXPBK-2101'
@@ -39,6 +40,76 @@ export const FEATURE_SCOPE_DXBK_1900_LABEL =
 export const PURCHASE_TYPE_LABEL: PurchaseType = 'SaaS Subscription';
 
 export const REP_ROLE_LABEL: RepRole = 'General Customer Support';
+
+// =========================================================================
+// DXPBK-2123 ROLE-RESTRICTED MODEL (secondary row under DXPBK-2123 only)
+// =========================================================================
+
+/** DXPBK-2123 authoritative 14-module roster. */
+export const MODULE_CATALOG = [
+  'Cancel Orders',
+  'Email Activity Logs',
+  'Order Details',
+  'Process Chargeback',
+  'Product Upload',
+  'Promo Code Upload',
+  'Refund Orders',
+  'Reports',
+  'Returns',
+  'Releasing Holds',
+  'Releasing Tax Exempted Holds',
+  'Reprocessing Failed Orders',
+  'Role Management',
+  'Trial Frequency Cap',
+] as const;
+
+export type ModuleName = (typeof MODULE_CATALOG)[number];
+
+/** DXPBK-2123 support rep role (Role selector in the secondary row). */
+export type SupportRepRole =
+  | 'Customer Support'
+  | 'E-Payments Team'
+  | 'Administrator'
+  | 'Product & Promo Support'
+  | 'Basic Access';
+
+export const ROLE_PERMISSIONS: Record<SupportRepRole, ModuleName[]> = {
+  // Basic Access + General Customer Support + Email Activity Logs & Trial Frequency Cap
+  'Customer Support': [
+    'Order Details',
+    'Returns',
+    'Releasing Holds',
+    'Releasing Tax Exempted Holds',
+    'Cancel Orders',
+    'Refund Orders',
+    'Reports',
+    'Email Activity Logs',
+    'Trial Frequency Cap',
+  ],
+  // Basic Access + E-Payments Customer Support
+  'E-Payments Team': ['Order Details', 'Process Chargeback'],
+  // Full Access across all 5 permission set groups
+  Administrator: [
+    'Cancel Orders',
+    'Email Activity Logs',
+    'Order Details',
+    'Process Chargeback',
+    'Product Upload',
+    'Promo Code Upload',
+    'Refund Orders',
+    'Reports',
+    'Returns',
+    'Releasing Holds',
+    'Releasing Tax Exempted Holds',
+    'Reprocessing Failed Orders',
+    'Role Management',
+    'Trial Frequency Cap',
+  ],
+  // Permission Set Group: Product & Promotion Ops
+  'Product & Promo Support': ['Product Upload', 'Promo Code Upload'],
+  // Permission Set Group: Basic Access
+  'Basic Access': ['Order Details'],
+};
 
 /** DXPBK-1900 secondary row — release stage (`feature-release-stage`). */
 export type ReleaseStage =
@@ -84,6 +155,13 @@ export type SandboxState = {
 };
 
 type SandboxContextValue = SandboxState & {
+  setFeatureScope: (value: FeatureScopeId) => void;
+  /** DXPBK-2123 role selector value. */
+  currentRole: SupportRepRole;
+  setCurrentRole: (value: SupportRepRole) => void;
+  /** DXPBK-2123 visible modules for `currentRole` (DXPBK-1900 = full catalog). */
+  visibleModuleNames: ModuleName[];
+  visibleModuleCountString: string;
   setReleaseStage: (value: ReleaseStage) => void;
   setDeliveryStatus: (value: SandboxDeliveryStatus) => void;
   setTemplateType: (value: TemplateTypeSimulation) => void;
@@ -92,7 +170,7 @@ type SandboxContextValue = SandboxState & {
 };
 
 const DEFAULT_SANDBOX_STATE: SandboxState = {
-  featureScope: 'DXPBK-1900',
+  featureScope: 'DXPBK-2123',
   repRole: REP_ROLE_LABEL,
   purchaseType: PURCHASE_TYPE_LABEL,
   releaseStage: 'Stage 1: MVP',
@@ -122,10 +200,26 @@ export function SandboxProvider({ children }: { children: ReactNode }) {
   const setTelemetryStream = useCallback((telemetryStream: TelemetryStream) => {
     setState((prev) => ({ ...prev, telemetryStream }));
   }, []);
+  const setFeatureScope = useCallback((featureScope: FeatureScopeId) => {
+    setState((prev) => ({ ...prev, featureScope }));
+  }, []);
+
+  // DXPBK-2123 role state (ignored under DXPBK-1900, which exposes the full catalog).
+  const [currentRole, setCurrentRole] = useState<SupportRepRole>('Customer Support');
+  const visibleModuleNames: ModuleName[] =
+    state.featureScope === 'DXPBK-1900'
+      ? [...MODULE_CATALOG]
+      : ROLE_PERMISSIONS[currentRole] || ROLE_PERMISSIONS['Customer Support'];
+  const visibleModuleCountString = `${visibleModuleNames.length} of ${MODULE_CATALOG.length} Modules`;
 
   const value = useMemo(
     (): SandboxContextValue => ({
       ...state,
+      setFeatureScope,
+      currentRole,
+      setCurrentRole,
+      visibleModuleNames,
+      visibleModuleCountString,
       setReleaseStage,
       setDeliveryStatus,
       setTemplateType,
@@ -134,6 +228,10 @@ export function SandboxProvider({ children }: { children: ReactNode }) {
     }),
     [
       state,
+      setFeatureScope,
+      currentRole,
+      visibleModuleNames,
+      visibleModuleCountString,
       setReleaseStage,
       setDeliveryStatus,
       setTemplateType,
@@ -371,7 +469,8 @@ export function telemetryStreamWarning(stream: TelemetryStream): string | null {
   }
 }
 
-const FEATURE_SCOPE_HOME_TILE: Record<FeatureScopeId, string> = {
+// DXPBK-2123 has no single home tile (its homepage is role-restricted), so it is intentionally absent.
+const FEATURE_SCOPE_HOME_TILE: Partial<Record<FeatureScopeId, string>> = {
   'DXPBK-1900': 'email-activity-logs',
   'DXPBK-2100': 'cancel-orders',
   'DXPBK-2101': 'returns',
