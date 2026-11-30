@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { useSandbox } from '../context/SandboxContext';
-import { ALL_PORTAL_TILES } from '../pages/HomePage';
+import { ALL_PORTAL_TILES } from '../pages/Dxpbk2123HomePage';
+import { releaseStageToSlug } from '../utils/sandboxReleaseStage';
 
 export const DevNotesBanner: React.FC = () => {
   const [isOpen, setIsOpen] = useState<boolean>(false);
-  const { currentRole, releaseStage, visibleModuleNames } = useSandbox();
+  const { currentRole, releaseStage: releaseStageLabel, visibleModuleNames } = useSandbox();
+  const releaseStage = releaseStageToSlug(releaseStageLabel);
 
   // Filter authoritative tiles down strictly to what is currently visible on the grid for the active role
   const currentTiles = ALL_PORTAL_TILES.filter((tile) =>
@@ -30,7 +32,7 @@ export const DevNotesBanner: React.FC = () => {
             <span className="text-[11px] font-bold uppercase tracking-wider text-white">
               {releaseStage === 'stage1-mvp' && 'STAGE 1: MVP SCOPE (BASELINE OPERATIONAL TRIAGE)'}
               {releaseStage === 'stage2-enhanced' && 'STAGE 2: ENHANCED SCOPE (OPERATIONAL & TELEMETRY)'}
-              {releaseStage === 'stage3-northstar' && 'STAGE 3: NORTH STAR SCOPE (AUTONOMOUS ORCHESTRATION)'}
+              {releaseStage === 'stage3-north-star' && 'STAGE 3: NORTH STAR SCOPE (AUTONOMOUS ORCHESTRATION)'}
             </span>
           </div>
         </div>

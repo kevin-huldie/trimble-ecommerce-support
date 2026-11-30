@@ -251,7 +251,7 @@ export function ActivityLogsPage() {
                   />
                   <LogsTable
                     logs={paginatedLogs.map(activityLogToEmailLog)}
-                    compactLayout={releaseStageView.useCompactActivityLogTable}
+                    compactLayout={releaseStageView.useCompactActivityLogsTable}
                     showStatusInDateColumn={releaseStageView.showStatusBadgeInCompactDateColumn}
                   />
                   <LogsPaginationFooter
