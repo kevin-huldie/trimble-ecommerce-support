@@ -1,4 +1,5 @@
 import type { AuditLog } from '../../types/communicationAudit';
+import { PdfExportAuditRow } from './PdfExportAuditRow';
 import type { LogDeliveryStatus } from '../../data/mockLogs';
 import {
   auditLogMatchesSandboxDelivery,
@@ -15,7 +16,7 @@ type AuditTableProps = {
   stage1Mvp?: boolean;
 };
 
-/** Fixed 1068px, 5-column audit history table (Modus 1.0 / MXP chrome tokens). */
+/** Full-width card (matches sibling log-detail cards) wrapping a 5-column audit history table. */
 export function AuditTable({ historyLogs, sourceLogId, stage1Mvp = false }: AuditTableProps) {
   const { telemetryStream, deliveryStatus, templateType, featureScope } = useSandbox();
   const telemetryNotice =
@@ -28,6 +29,8 @@ export function AuditTable({ historyLogs, sourceLogId, stage1Mvp = false }: Audi
     || logMatchesSandboxTemplate(sourceLog, templateType);
 
   const filteredHistory = historyLogs.filter((row) => {
+    // Local PDF exports are not email dispatches, so sandbox delivery/template filters don't apply.
+    if (row.kind === 'pdf-export') return true;
     if (featureScope !== 'DXPBK-1900') {
       return true;
     }
@@ -41,8 +44,13 @@ export function AuditTable({ historyLogs, sourceLogId, stage1Mvp = false }: Audi
   const hasHistoryLogs = filteredHistory.length > 0;
 
   return (
-    <div className="mb-6 w-[1068px] max-w-full rounded-lg border border-[#CBCDD6] bg-white p-6">
-      <h2 className="mb-3 text-sm font-bold text-[#121212]">Audit and Communication History</h2>
+    <section
+      aria-labelledby="audit-history-heading"
+      className="w-full rounded-lg border border-[#CBCDD6] bg-white p-6"
+    >
+      <h2 id="audit-history-heading" className="mb-3 text-sm font-bold text-[#121212]">
+        Audit and Communication History
+      </h2>
       {telemetryNotice ? (
         <p
           className="mb-3 rounded border border-[#E36C09] bg-[#FFF4E5] px-2 py-1.5 text-[11px] font-semibold text-[#7A4100]"
@@ -102,7 +110,9 @@ export function AuditTable({ historyLogs, sourceLogId, stage1Mvp = false }: Audi
               </tr>
             </thead>
             <tbody className="divide-y divide-[#CBCDD6] text-xs text-[#121212]">
-              {filteredHistory.map((row, index) => (
+              {filteredHistory.map((row, index) => row.kind === 'pdf-export' ? (
+                <PdfExportAuditRow key={`pdf-export-${index}`} row={row} stage1Mvp={stage1Mvp} />
+              ) : (
                 <tr key={index} className="transition-colors hover:bg-[#F8F9FA]">
                   {stage1Mvp ? (
                     <>
@@ -170,7 +180,7 @@ export function AuditTable({ historyLogs, sourceLogId, stage1Mvp = false }: Audi
             : 'No representative-initiated communication actions are recorded yet.'}
         </p>
       )}
-    </div>
+    </section>
   );
 }
 

@@ -1,32 +1,9 @@
 import type { ActivityLogRecord } from '../../data/mockLogs';
+import { SNAPSHOT_LINE_ITEMS } from '../../data/archivedSnapshotContent';
 
 type ArchivedEmailPreviewProps = {
   log: ActivityLogRecord;
 };
-
-const SAMPLE_LINE_ITEMS = [
-  {
-    partNumber: 'SKU-TE-10042',
-    productName: 'Trimble Access Subscription — Annual',
-    quantity: 1,
-    unitPrice: '$1,249.00',
-    tax: '$0.00',
-  },
-  {
-    partNumber: 'SKU-HW-8841',
-    productName: 'Geo 7X Handheld Receiver',
-    quantity: 2,
-    unitPrice: '$3,895.00',
-    tax: '$0.00',
-  },
-  {
-    partNumber: 'SKU-SVC-220',
-    productName: 'Extended Support — 12 months',
-    quantity: 1,
-    unitPrice: '$420.00',
-    tax: '$0.00',
-  },
-];
 
 export function ArchivedEmailPreview({ log }: ArchivedEmailPreviewProps) {
   const fullName = `${log.recipientFirstName} ${log.recipientLastName}`.trim();
@@ -74,7 +51,7 @@ export function ArchivedEmailPreview({ log }: ArchivedEmailPreviewProps) {
                 </tr>
               </thead>
               <tbody>
-                {SAMPLE_LINE_ITEMS.map((row) => (
+                {SNAPSHOT_LINE_ITEMS.map((row) => (
                   <tr key={row.partNumber} className="border-b border-[#CBCDD6] last:border-b-0">
                     <td className="px-2 py-1.5 font-mono tabular-nums">{row.partNumber}</td>
                     <td className="px-2 py-1.5">{row.productName}</td>
