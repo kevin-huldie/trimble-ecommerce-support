@@ -1,5 +1,4 @@
 import type { AuditLog } from '../../types/communicationAudit';
-import { PdfExportAuditRow } from './PdfExportAuditRow';
 import type { LogDeliveryStatus } from '../../data/mockLogs';
 import {
   auditLogMatchesSandboxDelivery,
@@ -13,11 +12,97 @@ type AuditTableProps = {
   historyLogs: AuditLog[];
   /** Source log for template filtering when audit rows lack template metadata. */
   sourceLogId?: string;
-  stage1Mvp?: boolean;
 };
 
-/** Full-width card (matches sibling log-detail cards) wrapping a 5-column audit history table. */
-export function AuditTable({ historyLogs, sourceLogId, stage1Mvp = false }: AuditTableProps) {
+/**
+ * Figma column order, shared by the header and every body row (Resend, Forward, PDF Download).
+ * Widths sum to 100%.
+ */
+const AUDIT_COLUMNS = [
+  { label: 'Date/Time', width: 'w-[18%]' },
+  { label: 'Rep TID', width: 'w-[18%]' },
+  { label: 'Action type', width: 'w-[14%]' },
+  { label: 'Recipient', width: 'w-[20%]' },
+  { label: 'Audit details', width: 'w-[30%]' },
+] as const;
+
+const CELL_CLASS = 'px-3 py-2.5 align-top';
+const PRIMARY_TEXT_CLASS = 'text-xs font-semibold text-[#121212]';
+const SECONDARY_TEXT_CLASS = 'mt-0.5 text-[10px] font-normal text-[#525866]';
+const ACTION_BADGE_BASE_CLASS = 'inline-block rounded px-2.5 py-0.5 text-[11px] font-bold';
+
+function actionBadgeClass(actionType: string): string {
+  if (actionType === 'PDF Download') return 'bg-[#CBCED6] text-[#171C1E]';
+  if (actionType === 'Resend') return 'bg-[#0063A3] text-white';
+  if (actionType === 'Reply') return 'bg-[#1E5631] text-white';
+  return 'bg-[#121212] text-white';
+}
+
+/** Primary summary (justification when present, otherwise the internal note) and an optional note line. */
+function auditDetails(row: AuditLog): { summary: string; note: string } {
+  const justification = row.justification?.trim() ?? '';
+  const notes = row.notes?.trim() ?? '';
+  const hasJustification = justification !== '' && justification !== '—';
+  if (!hasJustification) {
+    return { summary: notes, note: '' };
+  }
+  const note = notes !== '' && notes !== '—' ? notes : '';
+  return { summary: justification, note };
+}
+
+function RecipientCell({ row }: { row: AuditLog }) {
+  if (row.kind === 'pdf-export') {
+    return (
+      <td aria-label="No external recipient — local export" className={`${CELL_CLASS} text-xs`}>
+        <span className="text-[#121212]">—</span>{' '}
+        <span className="text-[#6A6E79]">(Local export)</span>
+      </td>
+    );
+  }
+  return (
+    <td className={`${CELL_CLASS} max-w-[160px] truncate text-xs text-[#525866]`} title={row.recipient}>
+      {row.recipient}
+    </td>
+  );
+}
+
+/** One audit row in the Figma column order: Date/Time, Rep TID, Action type, Recipient, Audit details. */
+function AuditRow({ row }: { row: AuditLog }) {
+  const { summary, note } = auditDetails(row);
+  return (
+    <tr className="transition-colors hover:bg-[#F8F9FA]">
+      <td className={CELL_CLASS}>
+        <div className={PRIMARY_TEXT_CLASS}>{row.date}</div>
+        <div className={SECONDARY_TEXT_CLASS}>{row.time}</div>
+      </td>
+      <td className={CELL_CLASS}>
+        <div className={PRIMARY_TEXT_CLASS}>{row.repId}</div>
+        <div className={SECONDARY_TEXT_CLASS}>{row.repName}</div>
+      </td>
+      <td className={CELL_CLASS}>
+        <span className={`${ACTION_BADGE_BASE_CLASS} ${actionBadgeClass(row.actionType)}`}>
+          {row.actionType}
+        </span>
+      </td>
+      <RecipientCell row={row} />
+      <td className={`${CELL_CLASS} text-xs text-[#121212]`}>
+        {summary ? (
+          <div className="text-sm font-semibold text-[#121212]">{summary}</div>
+        ) : (
+          <>
+            <span aria-hidden="true">—</span>
+            <span className="sr-only">No audit details recorded</span>
+          </>
+        )}
+        {note ? (
+          <div className="mt-0.5 break-words text-[11px] italic text-[#525866]">Note: {note}</div>
+        ) : null}
+      </td>
+    </tr>
+  );
+}
+
+export function AuditTable({ historyLogs, sourceLogId }: AuditTableProps) {
   const { telemetryStream, deliveryStatus, templateType, featureScope } = useSandbox();
   const telemetryNotice =
     featureScope === 'DXPBK-1900' ? telemetryStreamWarning(telemetryStream) : null;
@@ -70,105 +155,20 @@ export function AuditTable({ historyLogs, sourceLogId, stage1Mvp = false }: Audi
           <table className="w-full border-collapse text-left">
             <thead>
               <tr className="border-b border-[#CBCDD6] bg-[#F1F1F6]">
-                {stage1Mvp ? (
-                  <>
-                    <th className="w-[22%] whitespace-nowrap px-3 py-2.5 text-left text-[11px] font-bold uppercase tracking-wider text-[#525866]">
-                      Rep Name
-                    </th>
-                    <th className="w-[18%] whitespace-nowrap px-3 py-2.5 text-left text-[11px] font-bold uppercase tracking-wider text-[#525866]">
-                      Date/Time
-                    </th>
-                    <th className="w-[14%] whitespace-nowrap px-3 py-2.5 text-left text-[11px] font-bold uppercase tracking-wider text-[#525866]">
-                      Action Type
-                    </th>
-                    <th className="w-[20%] whitespace-nowrap px-3 py-2.5 text-left text-[11px] font-bold uppercase tracking-wider text-[#525866]">
-                      Recipient
-                    </th>
-                    <th className="w-[26%] whitespace-nowrap px-3 py-2.5 text-left text-[11px] font-bold uppercase tracking-wider text-[#525866]">
-                      Audit Details
-                    </th>
-                  </>
-                ) : (
-                  <>
-                    <th className="w-[18%] whitespace-nowrap px-3 py-2.5 text-left text-[11px] font-bold uppercase tracking-wider text-[#525866]">
-                      Date/Time
-                    </th>
-                    <th className="w-[18%] whitespace-nowrap px-3 py-2.5 text-left text-[11px] font-bold uppercase tracking-wider text-[#525866]">
-                      Rep TID
-                    </th>
-                    <th className="w-[14%] whitespace-nowrap px-3 py-2.5 text-left text-[11px] font-bold uppercase tracking-wider text-[#525866]">
-                      Action Type
-                    </th>
-                    <th className="w-[20%] whitespace-nowrap px-3 py-2.5 text-left text-[11px] font-bold uppercase tracking-wider text-[#525866]">
-                      Recipient
-                    </th>
-                    <th className="w-[30%] whitespace-nowrap px-3 py-2.5 text-left text-[11px] font-bold uppercase tracking-wider text-[#525866]">
-                      Audit Details
-                    </th>
-                  </>
-                )}
+                {AUDIT_COLUMNS.map((column) => (
+                  <th
+                    key={column.label}
+                    scope="col"
+                    className={`${column.width} whitespace-nowrap px-3 py-2.5 text-left text-[11px] font-bold uppercase tracking-wider text-[#525866]`}
+                  >
+                    {column.label}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody className="divide-y divide-[#CBCDD6] text-xs text-[#121212]">
-              {filteredHistory.map((row, index) => row.kind === 'pdf-export' ? (
-                <PdfExportAuditRow key={`pdf-export-${index}`} row={row} stage1Mvp={stage1Mvp} />
-              ) : (
-                <tr key={index} className="transition-colors hover:bg-[#F8F9FA]">
-                  {stage1Mvp ? (
-                    <>
-                      <td className="px-3 py-2.5 align-top">
-                        <div className="text-xs font-bold text-[#121212]">{row.repName}</div>
-                        <div className="mt-0.5 text-xs text-gray-500">{row.repEmail}</div>
-                      </td>
-                      <td className="px-3 py-2.5 align-top">
-                        <div className="text-xs font-bold text-[#121212]">{row.date}</div>
-                        <div className="mt-0.5 text-[10px] text-[#525866]">{row.time}</div>
-                      </td>
-                    </>
-                  ) : (
-                    <>
-                      <td className="px-3 py-2.5 align-top">
-                        <div className="text-xs font-bold text-[#121212]">{row.date}</div>
-                        <div className="mt-0.5 text-[10px] text-[#525866]">{row.time}</div>
-                      </td>
-                      <td className="px-3 py-2.5 align-top">
-                        <div className="text-xs font-bold text-[#121212]">{row.repId}</div>
-                        <div className="mt-0.5 text-[10px] text-[#525866]">{row.repName}</div>
-                      </td>
-                    </>
-                  )}
-                  <td className="px-3 py-2.5 align-top">
-                    <span
-                      className={`inline-block rounded px-2.5 py-0.5 text-[11px] font-semibold text-white ${
-                        row.actionType === 'Resend'
-                          ? 'bg-[#0063A3]'
-                          : row.actionType === 'Reply'
-                            ? 'bg-[#1E5631]'
-                            : 'bg-[#121212]'
-                      }`}
-                    >
-                      {row.actionType}
-                    </span>
-                  </td>
-                  <td
-                    className="max-w-[160px] truncate px-3 py-2.5 align-top text-xs text-[#525866]"
-                    title={row.recipient}
-                  >
-                    {row.recipient}
-                  </td>
-                  {stage1Mvp ? (
-                    <MvpAuditDetailsCell internalAuditNote={row.notes} />
-                  ) : (
-                    <td className="px-3 py-2.5 align-top text-xs text-[#121212]">
-                      <div className="font-semibold text-[#121212]">{row.justification || '—'}</div>
-                      {row.notes && row.notes !== '—' ? (
-                        <div className="mt-0.5 break-words text-[11px] italic text-[#525866]">
-                          Note: {row.notes}
-                        </div>
-                      ) : null}
-                    </td>
-                  )}
-                </tr>
+              {filteredHistory.map((row, index) => (
+                <AuditRow key={`${row.kind ?? 'communication'}-${index}`} row={row} />
               ))}
             </tbody>
           </table>
@@ -181,23 +181,6 @@ export function AuditTable({ historyLogs, sourceLogId, stage1Mvp = false }: Audi
         </p>
       )}
     </section>
-  );
-}
-
-function MvpAuditDetailsCell({ internalAuditNote }: { internalAuditNote: string }) {
-  const note = internalAuditNote.trim();
-  if (note) {
-    return (
-      <td className="px-4 py-3 align-top text-xs text-gray-800">
-        <span className="block break-words">{note}</span>
-      </td>
-    );
-  }
-  return (
-    <td className="px-4 py-3 align-top text-xs text-gray-400">
-      <span aria-hidden="true">—</span>
-      <span className="sr-only">No internal audit note recorded</span>
-    </td>
   );
 }
 

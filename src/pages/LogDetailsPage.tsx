@@ -91,7 +91,6 @@ export function LogDetailsPage() {
         <AuditTable
           historyLogs={historyLogs}
           sourceLogId={log.id}
-          stage1Mvp={releaseStageView.useMvpAuditHistoryTable}
         />
 
         <CommunicationActionsPanel
