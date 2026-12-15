@@ -139,7 +139,7 @@ export function AuditTable({ historyLogs, sourceLogId, stage1Mvp = false }: Audi
                   )}
                   <td className="px-3 py-2.5 align-top">
                     <span
-                      className={`inline-block rounded px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white ${
+                      className={`inline-block rounded px-2.5 py-0.5 text-[11px] font-semibold text-white ${
                         row.actionType === 'Resend'
                           ? 'bg-[#0063A3]'
                           : row.actionType === 'Reply'

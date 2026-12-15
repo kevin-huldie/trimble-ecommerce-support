@@ -108,7 +108,7 @@ export function AuditCommunicationHistoryTable({ entries }: AuditCommunicationHi
                   </td>
                   <td className="px-4 py-3 align-top">
                     <span
-                      className={`inline-block rounded px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white ${actionTypePillClass(log.actionType)}`}
+                      className={`inline-block rounded px-2.5 py-0.5 text-[11px] font-semibold text-white ${actionTypePillClass(log.actionType)}`}
                     >
                       {log.actionType}
                     </span>
