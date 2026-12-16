@@ -1,22 +1,28 @@
-import type { ReactNode } from 'react';
+import {
+  useRef,
+  useState,
+  type ChangeEvent,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { isValidEmailAddress, parseEmailListInput } from '../../utils/emailValidation';
 
 export const RECIPIENT_CHIP_FORMAT_ERROR =
   'Invalid email address format. Ensure domain includes a valid extension (e.g., name@company.com).';
 
 const CHIP_CONTAINER_BASE =
-  'flex w-full min-h-[42px] items-center justify-between rounded border bg-white px-3 py-1.5';
-const CHIP_CONTAINER_DEFAULT = 'border-[#C4C9D0]';
-const CHIP_CONTAINER_DANGER = 'border-[#A81E1E]';
+  'flex w-full min-h-[42px] items-center gap-2 rounded border bg-white px-3 py-1.5 focus-within:ring-1';
+const CHIP_CONTAINER_DEFAULT = 'border-[#C4C9D0] focus-within:border-[#0063A3] focus-within:ring-[#0063A3]';
+const CHIP_CONTAINER_DANGER = 'border-[#A81E1E] focus-within:border-[#A81E1E] focus-within:ring-[#A81E1E]';
 
 type RecipientChipFieldProps = {
   id: string;
   errorId: string;
   label: ReactNode;
+  /** Committed recipients only, as a comma-separated list. The in-progress draft stays local. */
   value: string;
   onChange: (next: string) => void;
   showError: boolean;
-  useChipLayout: boolean;
   disabled?: boolean;
   placeholder?: string;
   inlineErrorMessage?: string;
@@ -99,20 +105,11 @@ function RecipientChipInlineError({ id, message }: { id: string; message: string
   );
 }
 
-export function shouldUseRecipientChipLayout(
-  raw: string,
-  recipientInlineSimulation: boolean,
-): boolean {
-  if (recipientInlineSimulation) {
-    return true;
-  }
-  const parts = parseEmailListInput(raw);
-  if (parts.length === 0) {
-    return false;
-  }
-  return parts.some((part) => !isValidEmailAddress(part));
-}
-
+/**
+ * Multi-recipient input. Typing stays in a plain text draft; the draft is only committed to a
+ * chip on Enter, Tab, comma, semicolon, or blur. Format is validated at commit time, so an
+ * invalid address appears as a red chip rather than as the user types.
+ */
 export function RecipientChipField({
   id,
   errorId,
@@ -120,54 +117,90 @@ export function RecipientChipField({
   value,
   onChange,
   showError,
-  useChipLayout,
   disabled = false,
   placeholder = 'Add emails separated by commas',
   inlineErrorMessage = RECIPIENT_CHIP_FORMAT_ERROR,
 }: RecipientChipFieldProps) {
-  const tokens = parseEmailListInput(value);
+  const [draft, setDraft] = useState('');
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  if (!useChipLayout) {
-    return (
-      <div>
-        <label htmlFor={id} className="mb-1 block text-xs font-medium text-gray-900">
-          {label}
-        </label>
-        <input
-          id={id}
-          type="text"
-          value={value}
-          disabled={disabled}
-          placeholder={placeholder}
-          aria-invalid={showError || undefined}
-          aria-describedby={showError ? errorId : undefined}
-          className={[
-            'w-full rounded border border-[#C4C9D0] bg-white px-3 py-2 text-xs text-gray-900 focus:border-[#0063A3] focus:outline-none focus:ring-1 focus:ring-[#0063A3]',
-            showError ? 'border-[#DA212C] focus:border-[#DA212C] focus:ring-[#DA212C]' : '',
-          ].join(' ')}
-          onChange={(e) => onChange(e.target.value)}
-        />
-        {showError ? (
-          <RecipientChipInlineError id={errorId} message={inlineErrorMessage} />
-        ) : null}
-      </div>
+  const tokens = parseEmailListInput(value);
+  const hasInvalidToken = tokens.some((token) => !isValidEmailAddress(token));
+  const showMessage = showError || hasInvalidToken;
+
+  /** Appends parsed addresses from `raw` to the committed list, skipping duplicates. */
+  const commit = (raw: string) => {
+    const incoming = parseEmailListInput(raw).filter(
+      (address, index, all) => !tokens.includes(address) && all.indexOf(address) === index,
     );
-  }
+    if (incoming.length > 0) {
+      onChange([...tokens, ...incoming].join(', '));
+    }
+  };
+
+  const commitDraft = () => {
+    commit(draft);
+    setDraft('');
+  };
+
+  const handleDraftChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const next = event.target.value;
+    if (!/[,;]/.test(next)) {
+      setDraft(next);
+      return;
+    }
+    // Pasted or typed lists: commit every complete address before the last separator.
+    const pieces = next.split(/[,;]/);
+    const remainder = pieces.pop() ?? '';
+    commit(pieces.join(' '));
+    setDraft(remainder);
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (disabled) return;
+
+    if (event.key === 'Enter') {
+      // With nothing pending, let Enter submit the form as usual.
+      if (draft.trim() === '') return;
+      event.preventDefault();
+      commitDraft();
+      return;
+    }
+
+    if (event.key === 'Tab') {
+      // Commit but keep the default focus movement.
+      if (draft.trim() !== '') commitDraft();
+      return;
+    }
+
+    if (event.key === ',' || event.key === ';') {
+      event.preventDefault();
+      if (draft.trim() !== '') commitDraft();
+      return;
+    }
+
+    if (event.key === 'Backspace' && draft === '' && tokens.length > 0) {
+      // Pull the last chip back into the input so it can be edited or deleted.
+      event.preventDefault();
+      const last = tokens[tokens.length - 1];
+      onChange(tokens.slice(0, -1).join(', '));
+      setDraft(last);
+    }
+  };
+
+  const handleBlur = () => {
+    if (draft.trim() !== '') commitDraft();
+  };
 
   return (
     <div>
-      <label id={`${id}-label`} htmlFor={id} className="mb-1 block text-xs font-medium text-gray-900">
+      <label htmlFor={id} className="mb-1 block text-xs font-medium text-gray-900">
         {label}
       </label>
       <div
-        id={id}
-        role="group"
-        aria-labelledby={`${id}-label`}
-        aria-invalid={showError || undefined}
-        aria-describedby={showError ? errorId : undefined}
         className={[
           CHIP_CONTAINER_BASE,
-          showError ? CHIP_CONTAINER_DANGER : CHIP_CONTAINER_DEFAULT,
+          showMessage ? CHIP_CONTAINER_DANGER : CHIP_CONTAINER_DEFAULT,
           disabled ? 'cursor-not-allowed opacity-60' : '',
         ].join(' ')}
       >
@@ -191,9 +224,20 @@ export function RecipientChipField({
               />
             );
           })}
-          {tokens.length === 0 ? (
-            <span className="text-xs text-gray-500">{placeholder}</span>
-          ) : null}
+          <input
+            ref={inputRef}
+            id={id}
+            type="text"
+            value={draft}
+            disabled={disabled}
+            placeholder={tokens.length === 0 ? placeholder : undefined}
+            aria-invalid={showMessage || undefined}
+            aria-describedby={showMessage ? errorId : undefined}
+            onChange={handleDraftChange}
+            onKeyDown={handleKeyDown}
+            onBlur={handleBlur}
+            className="min-w-[160px] flex-1 border-0 bg-transparent p-0 text-xs text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-0 disabled:cursor-not-allowed"
+          />
         </div>
         <span
           className="pointer-events-none shrink-0 select-none pl-2 text-xs text-gray-500"
@@ -202,7 +246,7 @@ export function RecipientChipField({
           ▼
         </span>
       </div>
-      {showError ? (
+      {showMessage ? (
         <RecipientChipInlineError id={errorId} message={inlineErrorMessage} />
       ) : null}
     </div>

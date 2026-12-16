@@ -6,6 +6,7 @@ import { ArchivedMessageSnapshotPanel } from '../components/log-details/Archived
 import { CommunicationActionsPanel } from '../components/log-details/CommunicationActionsPanel';
 import { LogDetailsHeaderSection } from '../components/log-details/LogDetailsHeaderSection';
 import { MessageMetadataSection } from '../components/log-details/MessageMetadataSection';
+import { PdfDownloadToast } from '../components/log-details/PdfDownloadToast';
 import { PortalShell } from '../components/PortalShell';
 import {
   communicationActionsReadOnly,
@@ -13,8 +14,10 @@ import {
   useSandbox,
 } from '../context/SandboxContext';
 import { getActivityLogById, mockLogs } from '../data/mockLogs';
+import { downloadArchivedSnapshotPdf } from '../utils/archivedSnapshotPdf';
 import { formatCommunicationSuccessToastMessage } from '../utils/successToastMessages';
 import {
+  createPdfExportAuditLog,
   mapAuditTimelineEntryToAuditLog,
   type AuditLog,
   type AuditTimelineEntry,
@@ -31,12 +34,19 @@ export function LogDetailsPage() {
 
   const [historyLogs, setHistoryLogs] = useState<AuditLog[]>([]);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [pdfToastOpen, setPdfToastOpen] = useState(false);
 
   useEffect(() => {
     setHistoryLogs([]);
   }, [log.id]);
 
   const dismissToast = useCallback(() => setToastMessage(null), []);
+
+  const handleDownloadPdf = useCallback(() => {
+    downloadArchivedSnapshotPdf(log);
+    setHistoryLogs((prev) => [createPdfExportAuditLog(new Date()), ...prev]);
+    setPdfToastOpen(true);
+  }, [log]);
 
   const handleCommunicationLogged = useCallback((entry: AuditTimelineEntry) => {
     setHistoryLogs((prev) => [mapAuditTimelineEntryToAuditLog(entry), ...prev]);
@@ -56,6 +66,12 @@ export function LogDetailsPage() {
     return () => window.clearTimeout(timer);
   }, [toastMessage]);
 
+  useEffect(() => {
+    if (!pdfToastOpen) return undefined;
+    const timer = window.setTimeout(() => setPdfToastOpen(false), TOAST_DURATION_MS);
+    return () => window.clearTimeout(timer);
+  }, [pdfToastOpen]);
+
   return (
     <PortalShell hideSidebar>
       <div className="mx-auto min-h-screen max-w-6xl space-y-6 bg-white px-8 py-6 text-[#121212]">
@@ -70,12 +86,11 @@ export function LogDetailsPage() {
             releaseStageView.showSendGridTemplateId
           }
         />
-        <ArchivedMessageSnapshotPanel log={log} />
+        <ArchivedMessageSnapshotPanel log={log} onDownloadPdf={handleDownloadPdf} />
 
         <AuditTable
           historyLogs={historyLogs}
           sourceLogId={log.id}
-          stage1Mvp={releaseStageView.useMvpAuditHistoryTable}
         />
 
         <CommunicationActionsPanel
@@ -88,6 +103,7 @@ export function LogDetailsPage() {
       {toastMessage ? (
         <ActionSuccessToast message={toastMessage} onClose={dismissToast} />
       ) : null}
+      <PdfDownloadToast open={pdfToastOpen} onClose={() => setPdfToastOpen(false)} />
     </PortalShell>
   );
 }

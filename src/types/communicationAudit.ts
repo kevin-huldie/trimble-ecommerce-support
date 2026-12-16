@@ -20,6 +20,8 @@ export type AuditLogEntry = AuditTimelineEntry;
 
 /** Display row for the Log Details audit history table. */
 export type AuditLog = {
+  /** Row origin: a rep communication action (default) or a local archived-snapshot PDF export. */
+  kind?: 'communication' | 'pdf-export';
   date: string;
   time: string;
   repId: string;
@@ -222,6 +224,23 @@ export function createRepCommunicationEntry(params: {
     deliveryStatus: 'Pending',
     justification: params.justification,
     notes: params.notes,
+  };
+}
+
+/** Audit row for a local PDF export of the archived message snapshot (no external recipient). */
+export function createPdfExportAuditLog(now: Date = new Date()): AuditLog {
+  const { date, time } = formatAuditTableDateTime(now.toISOString());
+  return {
+    kind: 'pdf-export',
+    date,
+    time,
+    repId: DEFAULT_REP_TID,
+    repName: DEFAULT_REP_NAME,
+    repEmail: DEFAULT_REP_EMAIL,
+    actionType: 'PDF Download',
+    justification: '—',
+    recipient: '—',
+    notes: 'Exported archived message as PDF',
   };
 }
 

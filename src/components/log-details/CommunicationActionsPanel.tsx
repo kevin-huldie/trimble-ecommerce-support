@@ -27,7 +27,6 @@ import {
 import {
   RECIPIENT_CHIP_FORMAT_ERROR,
   RecipientChipField,
-  shouldUseRecipientChipLayout,
 } from './RecipientChipField';
 import {
   communicationActionsSandboxPreset,
@@ -171,11 +170,6 @@ export function CommunicationActionsPanel({
     && submitAttempted;
   const showCcError = recipientValidationActive && ccInvalid && submitAttempted;
   const showBccError = recipientValidationActive && bccInvalid && submitAttempted;
-  const useForwardToChips =
-    activeAction === 'forward'
-    && shouldUseRecipientChipLayout(forwardTo, recipientInlineSimulation);
-  const useCcChips = shouldUseRecipientChipLayout(ccRecipients, recipientInlineSimulation);
-  const useBccChips = shouldUseRecipientChipLayout(bccRecipients, recipientInlineSimulation);
   const chipInlineErrorMessage = recipientInlineSimulation
     ? RECIPIENT_CHIP_FORMAT_ERROR
     : undefined;
@@ -372,7 +366,6 @@ export function CommunicationActionsPanel({
               value={forwardTo}
               disabled={readOnly}
               showError={showForwardToError}
-              useChipLayout={useForwardToChips}
               placeholder="Add emails separated by commas"
               inlineErrorMessage={chipInlineErrorMessage}
               onChange={setForwardTo}
@@ -411,7 +404,6 @@ export function CommunicationActionsPanel({
                 value={ccRecipients}
                 disabled={readOnly}
                 showError={showCcError}
-                useChipLayout={useCcChips}
                 placeholder="Add CC emails separated by commas"
                 inlineErrorMessage={chipInlineErrorMessage}
                 onChange={setCcRecipients}
@@ -423,7 +415,6 @@ export function CommunicationActionsPanel({
                 value={bccRecipients}
                 disabled={readOnly}
                 showError={showBccError}
-                useChipLayout={useBccChips}
                 placeholder="Add BCC emails separated by commas"
                 inlineErrorMessage={chipInlineErrorMessage}
                 onChange={setBccRecipients}
