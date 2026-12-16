@@ -27,8 +27,8 @@ const AUDIT_COLUMNS = [
 ] as const;
 
 const CELL_CLASS = 'px-3 py-2.5 align-top';
-const PRIMARY_TEXT_CLASS = 'text-xs font-semibold text-[#121212]';
-const SECONDARY_TEXT_CLASS = 'mt-0.5 text-[10px] font-normal text-[#525866]';
+const PRIMARY_TEXT_CLASS = 'text-sm font-semibold text-[#121212]';
+const SECONDARY_TEXT_CLASS = 'mt-0.5 text-xs font-normal text-[#525866]';
 const ACTION_BADGE_BASE_CLASS = 'inline-block rounded px-2.5 py-0.5 text-[11px] font-bold';
 
 function actionBadgeClass(actionType: string): string {
@@ -53,14 +53,17 @@ function auditDetails(row: AuditLog): { summary: string; note: string } {
 function RecipientCell({ row }: { row: AuditLog }) {
   if (row.kind === 'pdf-export') {
     return (
-      <td aria-label="No external recipient — local export" className={`${CELL_CLASS} text-xs`}>
-        <span className="text-[#121212]">—</span>{' '}
+      <td aria-label="No external recipient — local export" className={`${CELL_CLASS} text-sm font-normal`}>
+        <span className="text-[#171C1E]">—</span>{' '}
         <span className="text-[#6A6E79]">(Local export)</span>
       </td>
     );
   }
   return (
-    <td className={`${CELL_CLASS} max-w-[160px] truncate text-xs text-[#525866]`} title={row.recipient}>
+    <td
+      className={`${CELL_CLASS} max-w-[160px] truncate text-sm font-normal text-[#171C1E]`}
+      title={row.recipient}
+    >
       {row.recipient}
     </td>
   );
@@ -95,7 +98,7 @@ function AuditRow({ row }: { row: AuditLog }) {
           </>
         )}
         {note ? (
-          <div className="mt-0.5 break-words text-[11px] italic text-[#525866]">Note: {note}</div>
+          <div className="mt-0.5 break-words text-xs font-normal not-italic text-[#6A6E79]">Note: {note}</div>
         ) : null}
       </td>
     </tr>
@@ -159,7 +162,7 @@ export function AuditTable({ historyLogs, sourceLogId }: AuditTableProps) {
                   <th
                     key={column.label}
                     scope="col"
-                    className={`${column.width} whitespace-nowrap px-3 py-2.5 text-left text-[11px] font-bold uppercase tracking-wider text-[#525866]`}
+                    className={`${column.width} whitespace-nowrap px-3 py-2.5 text-left text-sm font-semibold text-[#252A2E]`}
                   >
                     {column.label}
                   </th>

@@ -72,7 +72,7 @@ export function AuditCommunicationHistoryTable({ entries }: AuditCommunicationHi
         <div className="overflow-hidden rounded-lg border border-[#CBCDD6] bg-white">
           <table className="w-full table-fixed border-collapse text-left">
             <thead>
-              <tr className="border-b border-[#CBCDD6] bg-[#F1F1F6] text-[11px] font-bold text-[#525866]">
+              <tr className="border-b border-[#CBCDD6] bg-[#F1F1F6] text-sm font-semibold text-[#252A2E]">
                 <th scope="col" className="w-[18%] px-4 py-3">
                   Date/Time
                 </th>
@@ -99,13 +99,13 @@ export function AuditCommunicationHistoryTable({ entries }: AuditCommunicationHi
                   <tr key={log.id} className="transition-colors hover:bg-[#F8F9FA]">
                     <td className="px-4 py-3 align-top">
                       <time dateTime={log.datetime} title={log.utcTitle} className="block">
-                        <div className="font-semibold text-[#121212]">{log.date}</div>
-                        <div className="mt-0.5 text-[10px] font-normal text-[#525866]">{log.time}</div>
+                        <div className="text-sm font-semibold text-[#121212]">{log.date}</div>
+                        <div className="mt-0.5 text-xs font-normal text-[#525866]">{log.time}</div>
                       </time>
                     </td>
                     <td className="px-4 py-3 align-top">
-                      <div className="font-semibold text-[#121212]">{log.repId}</div>
-                      <div className="mt-0.5 text-[10px] font-normal text-[#525866]">{log.repName}</div>
+                      <div className="text-sm font-semibold text-[#121212]">{log.repId}</div>
+                      <div className="mt-0.5 text-xs font-normal text-[#525866]">{log.repName}</div>
                     </td>
                     <td className="px-4 py-3 align-top">
                       <span
@@ -115,7 +115,7 @@ export function AuditCommunicationHistoryTable({ entries }: AuditCommunicationHi
                       </span>
                     </td>
                     <td
-                      className="max-w-[140px] truncate px-4 py-3 align-top text-[#525866]"
+                      className="max-w-[140px] truncate px-4 py-3 align-top text-sm font-normal text-[#171C1E]"
                       title={log.recipient}
                     >
                       {log.recipient}
@@ -127,7 +127,7 @@ export function AuditCommunicationHistoryTable({ entries }: AuditCommunicationHi
                         '—'
                       )}
                       {note ? (
-                        <div className="mt-0.5 whitespace-pre-wrap break-words text-[11px] italic text-[#525866]">
+                        <div className="mt-0.5 whitespace-pre-wrap break-words text-xs font-normal not-italic text-[#6A6E79]">
                           Note: {note}
                         </div>
                       ) : null}

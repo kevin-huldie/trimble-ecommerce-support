@@ -110,13 +110,13 @@ export const LogsTable: React.FC<LogsTableProps> = ({
           <table className="w-full table-fixed border-collapse text-left">
             <thead className="border-b border-[#CBCDD6] bg-[#F1F1F6]">
               <tr>
-                <th className="w-[34%] px-6 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-[#121212]">
+                <th className="w-[34%] px-6 py-3 text-left text-sm font-semibold text-[#252A2E]">
                   Recipient
                 </th>
-                <th className="w-[40%] px-6 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-[#121212]">
+                <th className="w-[40%] px-6 py-3 text-left text-sm font-semibold text-[#252A2E]">
                   Subject
                 </th>
-                <th className="w-[26%] px-6 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-[#121212]">
+                <th className="w-[26%] px-6 py-3 text-left text-sm font-semibold text-[#252A2E]">
                   Date/Time
                 </th>
               </tr>
@@ -190,16 +190,16 @@ export const LogsTable: React.FC<LogsTableProps> = ({
         <table className="w-full table-fixed border-collapse text-left">
           <thead className="border-b border-[#CBCDD6] bg-[#F1F1F6]">
             <tr>
-              <th className="w-[30%] px-6 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-[#121212]">
+              <th className="w-[30%] px-6 py-3 text-left text-sm font-semibold text-[#252A2E]">
                 Recipient
               </th>
-              <th className="w-[26%] px-6 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-[#121212]">
+              <th className="w-[26%] px-6 py-3 text-left text-sm font-semibold text-[#252A2E]">
                 Order ID
               </th>
-              <th className="w-[24%] px-6 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-[#121212]">
+              <th className="w-[24%] px-6 py-3 text-left text-sm font-semibold text-[#252A2E]">
                 Triggering Event
               </th>
-              <th className="w-[20%] px-6 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-[#121212]">
+              <th className="w-[20%] px-6 py-3 text-left text-sm font-semibold text-[#252A2E]">
                 Status / Date
               </th>
             </tr>
