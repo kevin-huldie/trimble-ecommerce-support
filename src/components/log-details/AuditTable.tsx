@@ -162,7 +162,7 @@ export function AuditTable({ historyLogs, sourceLogId }: AuditTableProps) {
                   <th
                     key={column.label}
                     scope="col"
-                    className={`${column.width} whitespace-nowrap px-3 py-2.5 text-left text-sm font-semibold text-[#252A2E]`}
+                    className={`${column.width} whitespace-nowrap px-3 py-2.5 text-left text-sm font-bold text-[#252A2E]`}
                   >
                     {column.label}
                   </th>

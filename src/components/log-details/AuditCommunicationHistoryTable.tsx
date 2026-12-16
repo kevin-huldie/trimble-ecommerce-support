@@ -72,7 +72,7 @@ export function AuditCommunicationHistoryTable({ entries }: AuditCommunicationHi
         <div className="overflow-hidden rounded-lg border border-[#CBCDD6] bg-white">
           <table className="w-full table-fixed border-collapse text-left">
             <thead>
-              <tr className="border-b border-[#CBCDD6] bg-[#F1F1F6] text-sm font-semibold text-[#252A2E]">
+              <tr className="border-b border-[#CBCDD6] bg-[#F1F1F6] text-sm font-bold text-[#252A2E]">
                 <th scope="col" className="w-[18%] px-4 py-3">
                   Date/Time
                 </th>
